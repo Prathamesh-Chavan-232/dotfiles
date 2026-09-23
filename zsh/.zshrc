@@ -348,4 +348,4 @@ pyenv() {
 }
 
 # export PATH="/opt/homebrew/opt/openjdk/bin:$PATH"
-fastfetch
+# fastfetch
