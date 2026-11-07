@@ -14,6 +14,7 @@ config.default_cursor_style = "BlinkingBlock"
 config.animation_fps = 1
 config.cursor_blink_rate = 500
 config.term = "xterm-256color" -- Set the terminal type
+config.enable_kitty_graphics = true -- image.nvim / molten plot output in nvim
 
 config.cell_width = 1
 config.window_background_opacity = 1

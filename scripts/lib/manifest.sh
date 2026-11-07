@@ -17,6 +17,8 @@
 #   vcs+build git clone + cargo/make build                               (manual)
 #   flatpak   flatpak install                                            (manual)
 #   runtime   language runtime / version manager — ALWAYS manual on fresh(manual)
+#   pipx      Python CLI app installed into its own venv via pipx        (manual)
+#   venv      a dedicated Python venv (python -m venv + pip install)     (manual)
 #
 # Methods are conservative on purpose: when a package's availability on a distro
 # is uncertain we mark `script` (flagged MANUAL, harmless) rather than `repo`
@@ -53,6 +55,7 @@ declare -A PKG_DUST=(      [apt]=du-dust     [dnf]=du-dust     [pacman]=dust    
 declare -A PKG_WLCLIP=(    [apt]=wl-clipboard [dnf]=wl-clipboard [pacman]=wl-clipboard )
 declare -A PKG_XCLIP=(     [apt]=xclip       [dnf]=xclip       [pacman]=xclip       )
 declare -A PKG_WEZTERM=(   [apt]=wezterm     [dnf]=wezterm     [pacman]=wezterm     )
+declare -A PKG_LAZYDOCKER=( [apt]=lazydocker  [dnf]=lazydocker  [pacman]=lazydocker  )
 
 # Methods where a tool is NOT a plain repo install on some PM.
 # Ubuntu 24.04 repo neovim is 0.9 (< 0.12 that this config's vim.pack needs) ->
@@ -63,6 +66,9 @@ declare -A M_LAZYGIT=(  [apt]=script    [dnf]="repo+key" [pacman]=repo )
 declare -A M_DUST=(     [apt]=script    [dnf]=script    [pacman]=repo )
 declare -A M_WEZTERM=(  [apt]="repo+key" [dnf]="repo+key" [pacman]=repo )
 declare -A M_FASTFETCH=( [apt]=script   [dnf]=repo      [pacman]=repo )
+# lazydocker: the Fedora COPR build is stale (0.23.3 pins Docker API 1.25, which
+# Docker 29+ rejects) -> use upstream's install_update_linux.sh into ~/.local/bin.
+declare -A M_LAZYDOCKER=( [apt]=script  [dnf]=script    [pacman]=repo )
 
 # ---------------------------------------------------------------------------
 # Dev tools (offered by --dev-tools). Language *packages* from repos are fine
@@ -82,6 +88,20 @@ declare -A M_NODEJS=( [apt]=script     [dnf]=repo   [pacman]=repo )   # apt path
 # pnpm: Corepack is removed from Node 25+ and pnpm 10 self-manages via the
 # "packageManager" field; the get.pnpm.io script path stays manual.
 declare -A M_PNPM=(   [apt]=script     [dnf]=repo   [pacman]=repo )
+
+# ---------------------------------------------------------------------------
+# Neovim notebook support (nvim/lua/plugins/jupytext.lua + molten.lua).
+# pipx itself is a plain repo package; the two Python pieces stay manual:
+#   jupytext    : pipx install jupytext           (CLI must be on $PATH)
+#   molten-venv : python3 -m venv ~/.local/share/nvim/molten-venv &&
+#                 ~/.local/share/nvim/molten-venv/bin/pip install pynvim jupyter_client nbformat
+#                 then :UpdateRemotePlugins in nvim (path is set in config/options.lua)
+# ---------------------------------------------------------------------------
+declare -A PKG_PIPX=(        [apt]=pipx        [dnf]=pipx        [pacman]=python-pipx )
+declare -A PKG_JUPYTEXT=(    [apt]=jupytext    [dnf]=jupytext    [pacman]=jupytext    )
+declare -A PKG_MOLTEN_VENV=( [apt]=molten-venv [dnf]=molten-venv [pacman]=molten-venv )
+declare -A M_JUPYTEXT=(    [apt]=pipx [dnf]=pipx [pacman]=pipx )
+declare -A M_MOLTEN_VENV=( [apt]=venv [dnf]=venv [pacman]=venv )
 
 # ---------------------------------------------------------------------------
 # Language runtime / version managers — ALWAYS manual (method drifts). Not in
@@ -127,6 +147,10 @@ SELECTABLE=(
   "FASTFETCH|Fastfetch|off"
   "DUST|Dust (du alternative)|off"
   "WEZTERM|WezTerm (terminal)|off"
+  "LAZYDOCKER|Lazydocker (Docker TUI)|off"
+  "PIPX|pipx (isolated Python CLI apps)|off"
+  "JUPYTEXT|jupytext CLI (nvim .ipynb as markdown; needs pipx)|off"
+  "MOLTEN_VENV|molten-venv (nvim Jupyter kernel host)|off"
 )
 
 # Language/repo dev packages installed by --dev-tools.

@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Personal Linux dotfiles repo, primarily for Fedora 43/44 (Ubuntu/Arch supported as manifest data only). Configs are managed via GNU Stow and deployed through an interactive install script.
 
-**Manual-first policy:** the install script is NOT for fresh systems. Fresh installs are done by hand so upstream method drift gets noticed; the script only re-provisions throwaway users/VMs after being validated against that manual install. Only plain distro-repo packages auto-install — repo+key / curl|bash / flatpak / language-runtime methods are flagged `MANUAL` instead. There is deliberately no `--all` or run-everything path.
+**Manual-first policy:** the install script is NOT for fresh systems. Fresh installs are done by hand so upstream method drift gets noticed; the script only re-provisions throwaway users/VMs after being validated against that manual install. Only plain distro-repo packages auto-install — repo+key / curl|bash / flatpak / pipx / venv / language-runtime methods are flagged `MANUAL` instead. There is deliberately no `--all` or run-everything path.
 
 ## Key Commands
 
@@ -44,7 +44,6 @@ Each top-level directory is a stow package. `scripts/common/link-dotfiles.sh` us
 | `zsh` | `$HOME` (contains `.zshrc`) |
 | `vim` | `$HOME` |
 | `nvim` | `~/.config/nvim` |
-| `nvim-code` | `~/.config/nvim-code` |
 | `tmux` | `~/.config/tmux` |
 | `wezterm` | `~/.config/wezterm` |
 | `starship` | `~/.config` (holds `starship.toml`) |
@@ -52,20 +51,20 @@ Each top-level directory is a stow package. `scripts/common/link-dotfiles.sh` us
 
 ### Neovim Config (`nvim/`)
 
-Built on **LazyVim** (lazy.nvim + LazyVim distro). Plugin specs are organized by concern:
+Hand-rolled config on **`vim.pack`** (Neovim's built-in package manager) — requires **Neovim 0.12+**; `init.lua` bails with an error on older versions. No LazyVim, no lazy.nvim.
 
-- `lua/config/` — core settings: options, keymaps, autocmds, lazy.nvim bootstrap
-- `lua/plugins/` — plugin specs split into subdirs: `ui/`, `editor/`, `coding/`, `lsp/`, `colorschemes/`
-- `lua/craftzdog/` — custom utility modules (LSP helpers, HSL colors, discipline/cowboy mode)
-- `lua/util/` — debug utilities
-
-LazyVim extras enabled: TypeScript, Rust, Tailwind, JSON, Markdown, ESLint, Prettier, DAP, mini-files, yanky, project.
+- `init.lua` — sets leader, loads `config.options` → `config.keymaps` → `config.autocmds` → `config.pack`, then applies the persisted colorscheme
+- `lua/config/pack.lua` — file-based loader: every `lua/plugins/*.lua` returns one lazy.nvim-*style* spec or a list (`"owner/repo"`, `dependencies`, `name`, `version`, `priority`, `build`, `config`). It does ONE `vim.pack.add()` of all sources (deps deduped), runs `build` on the `PackChanged` event, then calls `config()` in descending `priority` (default 50). There is **no lazy-loading** (`event`/`ft`/`keys`/`opts` are ignored — put setup in `config`) and no luarocks support.
+- `lua/config/theme.lua`, `themes.lua` — persisted colorscheme selection (used with themery)
+- `lua/plugins/` — flat, one file per plugin (or small group). Lockfile is `~/.config/nvim/nvim-pack-lock.json` (not in the repo).
+- Treesitter runs on the `main` branch (master is broken on 0.12); highlighting/indent are enabled in its own `FileType` autocmd, see `plugins/treesitter.lua`.
+- Notebooks: `jupytext.lua` opens `.ipynb` as markdown (needs the `jupytext` CLI, `pipx install jupytext`); `molten.lua` runs cells against a Jupyter kernel with image output via `image.nvim` (kitty graphics protocol). Molten is a Python remote plugin — `vim.g.python3_host_prog` points at `~/.local/share/nvim/molten-venv` (set in `options.lua`), which must exist (with `pynvim jupyter_client nbformat`) before `:UpdateRemotePlugins`. Both are MANUAL entries in `manifest.sh` (`JUPYTEXT`, `MOLTEN_VENV`); `<leader>jc` finds the cell via `cell_range()` in `molten.lua`.
 
 ### Install Scripts (`scripts/`)
 
 - `scripts/install.sh` — unified entry: distro detection (`/etc/os-release`), policy banner, `action_*` dispatch shared by the arg loop and the no-args looping menu
 - `scripts/lib/` — the shared, data-driven core:
-  - `manifest.sh` — logical tool → per-package-manager name (`PKG_<ID>`) + install method (`M_<ID>`); adding a tool = one `PKG_` line (+ method) + one `SELECTABLE` line
+  - `manifest.sh` — logical tool → per-package-manager name (`PKG_<ID>`) + install method (`M_<ID>`); adding a tool = one `PKG_` line (+ method) + one `SELECTABLE` line. Method names are free-form: anything but `repo` is just printed as MANUAL, so pick a descriptive one (`script`, `pipx`, `venv`, ...) and document it in the file header
   - `pm.sh` — `install_pkg`/`install_group` with the method gate (only `repo` items auto-install; everything else prints `MANUAL`), `--dry-run` support, end-of-run summary
   - `select.sh` — confirm-driven selection UI over `SELECTABLE`
   - `menu.sh` — interactive looping menu

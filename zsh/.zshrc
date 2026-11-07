@@ -21,9 +21,18 @@ autoload -U colors && colors
 # custom prompts
 
 # Starship drives the prompt; its config lives in ~/.config/starship.toml,
-# stowed from this repo. Starship is not in the Fedora repos, so it may be absent
-# on a fresh machine — fall back to the original bracket prompt when it is.
-eval "$(starship init zsh)"
+# stowed from this repo. Starship is not in the Fedora repos, so it is usually a
+# cargo install — make sure ~/.cargo/bin is reachable before we look for it.
+# (The bulk PATH exports further down run far too late for a prompt init.)
+[ -d "$HOME/.cargo/bin" ] && export PATH="$PATH:$HOME/.cargo/bin"
+
+if command -v starship >/dev/null 2>&1; then
+  eval "$(starship init zsh)"
+else
+  # Visible marker so a missing starship is obvious, not just a "plain" prompt.
+  # %~ = cwd, %(?.A.B) = pick A on exit 0 else B, %# = %/# for user/root.
+  PS1='%F{yellow}[no starship]%f %F{blue}%~%f %(?.%F{green}.%F{red})%#%f '
+fi
 
 #directory info
 # PS1='%F{blue}%~ %(?.%F{green}.%F{red})%#%f '
