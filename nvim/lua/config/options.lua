@@ -53,12 +53,15 @@ opt.smartindent = true
 
 opt.wrap = false
 opt.list = true
--- Tabs render as blank space: .stylua.toml indents Lua with tabs and
--- snacks.indent already draws the guides, so "» " would just be noise.
-opt.listchars = { tab = "  ", trail = "·", nbsp = "␣" }
+-- Indentation is spaces everywhere, so a stray tab is worth seeing ("» ").
+opt.listchars = { tab = "» ", trail = "·", nbsp = "␣" }
 
 opt.pumheight = 12 -- max items shown in the completion popup
 opt.pumblend = 10 -- slightly transparent completion popup
+-- Per-project settings: load .nvim.lua (or .nvimrc) from the cwd. Neovim asks
+-- before running a new/changed one (:trust), so a cloned repo can't run code.
+-- E.g. a team project without format-on-save: vim.g.disable_autoformat = true
+opt.exrc = true
 opt.confirm = true -- ask to save instead of failing on :q with unsaved changes
 opt.fillchars = { eob = " ", diff = "╱" } -- diagonal fill for diff gaps
 
