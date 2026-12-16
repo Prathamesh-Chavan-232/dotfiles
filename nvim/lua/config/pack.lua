@@ -111,9 +111,20 @@ vim.api.nvim_create_autocmd("PackChanged", {
 -- 4. Install (first run) + load everything.
 vim.pack.add(add)
 
--- 5. Run config() callbacks, highest priority first.
+-- 5. Run config() callbacks, highest priority first. table.sort is NOT
+-- stable, so equal priorities are tie-broken on collection order (file name
+-- order from globpath): otherwise which of two plugins mapping the same key
+-- wins could change from one startup to the next.
+local order = {}
+for i, s in ipairs(specs) do
+  order[s] = i
+end
 table.sort(specs, function(a, b)
-  return (a.priority or 50) > (b.priority or 50)
+  local pa, pb = a.priority or 50, b.priority or 50
+  if pa ~= pb then
+    return pa > pb
+  end
+  return order[a] < order[b]
 end)
 for _, s in ipairs(specs) do
   if type(s.config) == "function" then
