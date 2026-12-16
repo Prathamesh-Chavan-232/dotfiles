@@ -18,5 +18,18 @@ return {
     })
 
     vim.keymap.set("n", "<leader>uc", "<cmd>Themery<cr>", { desc = "Pick colorscheme" })
+
+    -- Themery only binds j/k/arrows. <C-j>/<C-k> (the snacks picker habit)
+    -- would otherwise hit vim-tmux-navigator and move the cursor without
+    -- updating the selection, so Enter saved the old theme.
+    vim.api.nvim_create_autocmd("FileType", {
+      group = vim.api.nvim_create_augroup("themery_keys", { clear = true }),
+      pattern = "themery",
+      callback = function(args)
+        local t = require("themery")
+        vim.keymap.set("n", "<C-j>", function() t.updateView(1) end, { buffer = args.buf, nowait = true })
+        vim.keymap.set("n", "<C-k>", function() t.updateView(-1) end, { buffer = args.buf, nowait = true })
+      end,
+    })
   end,
 }
