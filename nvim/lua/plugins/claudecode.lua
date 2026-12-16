@@ -5,7 +5,7 @@ return {
   dependencies = { "nvim-lua/plenary.nvim" },
   config = function()
     require("claudecode").setup({
-      terminal = { provider = "native" }, -- avoid the optional snacks.nvim dep
+      terminal = { provider = "snacks" },
     })
     local map = vim.keymap.set
     map("n", "<leader>ac", "<cmd>ClaudeCode<cr>", { desc = "Claude Code (toggle)" })

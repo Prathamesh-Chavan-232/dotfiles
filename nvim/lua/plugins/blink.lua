@@ -4,7 +4,7 @@
 return {
   "saghen/blink.cmp",
   version = vim.version.range("1"),
-  dependencies = { "rafamadriz/friendly-snippets", "giuxtaposition/blink-cmp-copilot" },
+  dependencies = { "rafamadriz/friendly-snippets" },
   priority = 90,
   config = function()
     require("blink.cmp").setup({
@@ -23,10 +23,9 @@ return {
       signature = { enabled = true, window = { border = "rounded" } },
       appearance = { nerd_font_variant = "mono" },
       sources = {
-        default = { "lsp", "path", "snippets", "buffer", "copilot" },
-        providers = {
-          copilot = { name = "copilot", module = "blink-cmp-copilot", score_offset = 100, async = true },
-        },
+        -- Copilot isn't a menu source: it shows inline ghost text instead
+        -- (plugins/copilot.lua), which fits multi-line suggestions.
+        default = { "lsp", "path", "snippets", "buffer" },
       },
       fuzzy = { implementation = "prefer_rust_with_warning" },
     })
