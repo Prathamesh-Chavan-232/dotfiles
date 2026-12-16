@@ -25,29 +25,29 @@ map("n", "<C-Right>", "<cmd>vertical resize +2<cr>", { desc = "Increase window w
 map("n", "<S-h>", "<cmd>bprevious<cr>", { desc = "Previous buffer" })
 map("n", "<S-l>", "<cmd>bnext<cr>", { desc = "Next buffer" })
 map("n", "<leader>bd", function()
-	require("mini.bufremove").delete(0, false)
+  require("mini.bufremove").delete(0, false)
 end, { desc = "Delete buffer" })
 
 -- Close every listed buffer not shown in a window; unsaved ones are kept.
 -- Only normal file buffers: a hidden terminal (dev server) is never
 -- "modified", so without the buftype check it would be killed.
 map("n", "<leader>bo", function()
-	local visible = {}
-	for _, win in ipairs(vim.api.nvim_list_wins()) do
-		visible[vim.api.nvim_win_get_buf(win)] = true
-	end
-	local closed, kept = 0, 0
-	for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-		if vim.bo[buf].buflisted and vim.bo[buf].buftype == "" and not visible[buf] then
-			if vim.bo[buf].modified then
-				kept = kept + 1
-			else
-				vim.api.nvim_buf_delete(buf, {})
-				closed = closed + 1
-			end
-		end
-	end
-	vim.notify(("Closed %d hidden buffer(s)%s"):format(closed, kept > 0 and (", kept %d unsaved"):format(kept) or ""))
+  local visible = {}
+  for _, win in ipairs(vim.api.nvim_list_wins()) do
+    visible[vim.api.nvim_win_get_buf(win)] = true
+  end
+  local closed, kept = 0, 0
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.bo[buf].buflisted and vim.bo[buf].buftype == "" and not visible[buf] then
+      if vim.bo[buf].modified then
+        kept = kept + 1
+      else
+        vim.api.nvim_buf_delete(buf, {})
+        closed = closed + 1
+      end
+    end
+  end
+  vim.notify(("Closed %d hidden buffer(s)%s"):format(closed, kept > 0 and (", kept %d unsaved"):format(kept) or ""))
 end, { desc = "Close hidden buffers" })
 
 -- Move lines (VSCode-style).
@@ -82,43 +82,43 @@ map("n", "<leader>Y", '"+y$', { desc = "Yank to EOL (system clipboard)" })
 -- chat, an issue). claudecode.nvim's <leader>as/<leader>ab send it directly.
 -- Visual mode uses the selected lines; the line anchor is GitHub-style.
 local function selected_lines()
-	local l1, l2 = vim.fn.line("v"), vim.fn.line(".")
-	if not vim.fn.mode():match("^[vV\22]") then
-		l1 = l2
-	end
-	return math.min(l1, l2), math.max(l1, l2)
+  local l1, l2 = vim.fn.line("v"), vim.fn.line(".")
+  if not vim.fn.mode():match("^[vV\22]") then
+    l1 = l2
+  end
+  return math.min(l1, l2), math.max(l1, l2)
 end
 
 local function copy(text, what)
-	vim.fn.setreg("+", text)
-	vim.notify("Copied " .. what)
-	if vim.fn.mode():match("^[vV\22]") then
-		vim.api.nvim_feedkeys(vim.keycode("<Esc>"), "n", false)
-	end
+  vim.fn.setreg("+", text)
+  vim.notify("Copied " .. what)
+  if vim.fn.mode():match("^[vV\22]") then
+    vim.api.nvim_feedkeys(vim.keycode("<Esc>"), "n", false)
+  end
 end
 
 -- "lua/config/keymaps.lua#L12" or "...#L10-L20"; absolute = full path.
 local function copy_location(absolute)
-	local name = vim.api.nvim_buf_get_name(0)
-	if name == "" then
-		return vim.notify("Buffer has no file", vim.log.levels.WARN)
-	end
-	local path = absolute and name or vim.fn.fnamemodify(name, ":.")
-	local l1, l2 = selected_lines()
-	local loc = path .. "#L" .. l1 .. (l2 > l1 and ("-L" .. l2) or "")
-	copy(loc, loc)
+  local name = vim.api.nvim_buf_get_name(0)
+  if name == "" then
+    return vim.notify("Buffer has no file", vim.log.levels.WARN)
+  end
+  local path = absolute and name or vim.fn.fnamemodify(name, ":.")
+  local l1, l2 = selected_lines()
+  local loc = path .. "#L" .. l1 .. (l2 > l1 and ("-L" .. l2) or "")
+  copy(loc, loc)
 end
 
 -- Selection as a fenced block tagged with its source, e.g.
 --   ```tsx filename="src/App.tsx" line=12
 local short_lang = { typescriptreact = "tsx", javascriptreact = "jsx", typescript = "ts", javascript = "js" }
 local function copy_code_block()
-	local l1, l2 = selected_lines()
-	local lines = vim.api.nvim_buf_get_lines(0, l1 - 1, l2, false)
-	local lang = short_lang[vim.bo.filetype] or vim.bo.filetype
-	local file = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(0), ":.")
-	local header = ("```%s filename=%q line=%d"):format(lang, file, l1)
-	copy(table.concat({ header, table.concat(lines, "\n"), "```" }, "\n"), ("code block (%d lines)"):format(#lines))
+  local l1, l2 = selected_lines()
+  local lines = vim.api.nvim_buf_get_lines(0, l1 - 1, l2, false)
+  local lang = short_lang[vim.bo.filetype] or vim.bo.filetype
+  local file = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(0), ":.")
+  local header = ("```%s filename=%q line=%d"):format(lang, file, l1)
+  copy(table.concat({ header, table.concat(lines, "\n"), "```" }, "\n"), ("code block (%d lines)"):format(#lines))
 end
 
 map({ "n", "x" }, "<leader>ap", function() copy_location(false) end, { desc = "Copy path#line (relative)" })
@@ -170,5 +170,5 @@ map("n", "<leader>lp", "<cmd>lprev<CR>", { desc = "Previous location list item" 
 -- map("v", "<C-s>", ":sort<CR>") -- Sort highlighted text in visual mode with Control+S
 
 -- map("n", "<leader>r", function()
--- 	require("craftzdog.hsl").replaceHexWithHSL()
+--   require("craftzdog.hsl").replaceHexWithHSL()
 -- end)

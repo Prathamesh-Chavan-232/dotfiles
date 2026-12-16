@@ -1,8 +1,7 @@
-# Neovim reads this natively: Lua files in this config are edited with tabs,
-# matching .stylua.toml, so new lines don't get spaces until the next save.
+# Neovim reads this natively: Lua files in this config are indented with
+# 2 spaces, matching .stylua.toml.
 root = true
 
 [*.lua]
-indent_style = tab
+indent_style = space
 indent_size = 2
-tab_width = 2
