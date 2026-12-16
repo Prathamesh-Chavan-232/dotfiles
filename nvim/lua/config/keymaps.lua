@@ -3,17 +3,13 @@ local map = vim.keymap.set
 
 -- Exit insert mode without reaching for Esc.
 map("i", "jk", "<Esc>", { desc = "Exit insert mode" })
-map("i", "ii", "<Esc>", { desc = "Exit insert mode" })
-
--- Save / quit.
-map({ "n", "i", "v" }, "<C-s>", "<cmd>w<cr><esc>", { desc = "Save file" })
 
 -- Clear search highlight.
 map("n", "<Esc>", "<cmd>nohlsearch<cr>", { desc = "Clear search highlight" })
 
 -- Window navigation handled by vim-tmux-navigator (<C-h/j/k/l>).
 
--- Splits. (`s` itself is flash-jump, so splits live under <leader>s.)
+-- Splits.
 map("n", "<leader>sh", "<cmd>split<cr>", { desc = "Horizontal split" })
 map("n", "<leader>sv", "<cmd>vsplit<cr>", { desc = "Vertical split" })
 map("n", "<leader>se", "<C-w>=", { desc = "Equalize splits" })
@@ -29,8 +25,30 @@ map("n", "<C-Right>", "<cmd>vertical resize +2<cr>", { desc = "Increase window w
 map("n", "<S-h>", "<cmd>bprevious<cr>", { desc = "Previous buffer" })
 map("n", "<S-l>", "<cmd>bnext<cr>", { desc = "Next buffer" })
 map("n", "<leader>bd", function()
-  require("mini.bufremove").delete(0, false)
+	require("mini.bufremove").delete(0, false)
 end, { desc = "Delete buffer" })
+
+-- Close every listed buffer not shown in a window; unsaved ones are kept.
+-- Only normal file buffers: a hidden terminal (dev server) is never
+-- "modified", so without the buftype check it would be killed.
+map("n", "<leader>bo", function()
+	local visible = {}
+	for _, win in ipairs(vim.api.nvim_list_wins()) do
+		visible[vim.api.nvim_win_get_buf(win)] = true
+	end
+	local closed, kept = 0, 0
+	for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+		if vim.bo[buf].buflisted and vim.bo[buf].buftype == "" and not visible[buf] then
+			if vim.bo[buf].modified then
+				kept = kept + 1
+			else
+				vim.api.nvim_buf_delete(buf, {})
+				closed = closed + 1
+			end
+		end
+	end
+	vim.notify(("Closed %d hidden buffer(s)%s"):format(closed, kept > 0 and (", kept %d unsaved"):format(kept) or ""))
+end, { desc = "Close hidden buffers" })
 
 -- Move lines (VSCode-style).
 map("n", "<A-j>", "<cmd>m .+1<cr>==", { desc = "Move line down" })
@@ -48,67 +66,99 @@ map("n", "N", "Nzzzv")
 map("v", "<", "<gv")
 map("v", ">", ">gv")
 
--- Delete to the black-hole register without clobbering the unnamed one.
--- (<leader>d is the which-key "debug" group prefix, so use <leader>D here.)
-map({ "n", "v" }, "<leader>D", [["_d]], { desc = "Delete (no yank)" })
-map("x", "<leader>p", [["_dP]], { desc = "Paste (keep register)" })
-
 -- (Line diagnostics float is on <leader>cd via LSP; <leader>e is neo-tree.)
 -- Clear search highlights
-map("n", "<leader>nh", ":nohl<CR>")
+map("n", "<leader>nh", ":nohl<CR>", { desc = "Clear search highlight" })
 
--- Replace current word
-map("n", "<leader>sr", [[:%s/\<<C-r><C-w>\>/<C-r><C-w>/gI<Left><Left><Left>]])
+-- Replace current word in the file. (<leader>sr is grug-far's project-wide replace.)
+map("n", "<leader>sw", [[:%s/\<<C-r><C-w>\>/<C-r><C-w>/gI<Left><Left><Left>]], { desc = "Replace word in file" })
 
--- Yank to system clipboard
-map({ "n", "v" }, "<leader>y", '"+y')
-map({ "n", "v" }, "<leader>Y", '"+Y')
+-- Yank to the system clipboard ('clipboard' is unset, so this is the only way
+-- text leaves Neovim). <leader>yy copies a line, <leader>Y to end of line.
+map({ "n", "x" }, "<leader>y", '"+y', { desc = "Yank to system clipboard" })
+map("n", "<leader>Y", '"+y$', { desc = "Yank to EOL (system clipboard)" })
+
+-- Agent helpers: copy context to paste into an agent prompt (Codex, a web
+-- chat, an issue). claudecode.nvim's <leader>as/<leader>ab send it directly.
+-- Visual mode uses the selected lines; the line anchor is GitHub-style.
+local function selected_lines()
+	local l1, l2 = vim.fn.line("v"), vim.fn.line(".")
+	if not vim.fn.mode():match("^[vV\22]") then
+		l1 = l2
+	end
+	return math.min(l1, l2), math.max(l1, l2)
+end
+
+local function copy(text, what)
+	vim.fn.setreg("+", text)
+	vim.notify("Copied " .. what)
+	if vim.fn.mode():match("^[vV\22]") then
+		vim.api.nvim_feedkeys(vim.keycode("<Esc>"), "n", false)
+	end
+end
+
+-- "lua/config/keymaps.lua#L12" or "...#L10-L20"; absolute = full path.
+local function copy_location(absolute)
+	local name = vim.api.nvim_buf_get_name(0)
+	if name == "" then
+		return vim.notify("Buffer has no file", vim.log.levels.WARN)
+	end
+	local path = absolute and name or vim.fn.fnamemodify(name, ":.")
+	local l1, l2 = selected_lines()
+	local loc = path .. "#L" .. l1 .. (l2 > l1 and ("-L" .. l2) or "")
+	copy(loc, loc)
+end
+
+-- Selection as a fenced block tagged with its source, e.g.
+--   ```tsx filename="src/App.tsx" line=12
+local short_lang = { typescriptreact = "tsx", javascriptreact = "jsx", typescript = "ts", javascript = "js" }
+local function copy_code_block()
+	local l1, l2 = selected_lines()
+	local lines = vim.api.nvim_buf_get_lines(0, l1 - 1, l2, false)
+	local lang = short_lang[vim.bo.filetype] or vim.bo.filetype
+	local file = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(0), ":.")
+	local header = ("```%s filename=%q line=%d"):format(lang, file, l1)
+	copy(table.concat({ header, table.concat(lines, "\n"), "```" }, "\n"), ("code block (%d lines)"):format(#lines))
+end
+
+map({ "n", "x" }, "<leader>ap", function() copy_location(false) end, { desc = "Copy path#line (relative)" })
+map({ "n", "x" }, "<leader>aP", function() copy_location(true) end, { desc = "Copy path#line (absolute)" })
+map("x", "<leader>ay", copy_code_block, { desc = "Copy selection as code block" })
 
 -- Select all
 map("n", "<C-a>", "gg<S-v>G")
+
+-- Increment/decrement, since <C-a> is select-all above. The rhs is
+-- non-recursive, so <C-a> here is the native increment, not select-all.
+-- In visual mode each selected line's number changes.
+map({ "n", "x" }, "+", "<C-a>", { desc = "Increment number" })
+map({ "n", "x" }, "-", "<C-x>", { desc = "Decrement number" })
 
 -- Delete a word backwards
 map("n", "dw", 'vb"_d')
 
 -- Do Yank, Cut, Delete without affecting the registers
 map("n", "x", '"_x')
-map("n", "<leader>p", '"4p')
-map("n", "<leader>P", '"4P')
-map("v", "<leader>p", '"4p')
-map("n", "<leader>c", '"_c')
-map("n", "<leader>C", '"_C')
-map("v", "<leader>c", '"_c')
-map("v", "<leader>C", '"_C')
-map("n", "<leader>d", '"_d')
 
-map("n", "<leader>D", '"_D')
-map("v", "<leader>d", '"_d')
-map("v", "<leader>D", '"_D')
-map("n", "<leader>d", [["_d]])
+-- Visual paste without yanking the replaced text. Native `P` does exactly
+-- this (unlike "_dP it doesn't misplace the paste at end of line).
+map("x", "p", "P")
 
--- Paste in visual mode
-map("v", "p", '"_dP')
-
--- Paste over something without losing it
--- map("x", "<leader>p", [["_dP]])
+-- Paste the last *yank* (register 0). Deletes/changes overwrite "" but never
+-- "0, so this still pastes what you copied after you've deleted things since.
+map({ "n", "x" }, "<leader>p", '"0p', { desc = "Paste last yank" })
+map("n", "<leader>P", '"0P', { desc = "Paste last yank (before)" })
 
 -- Make bash script executable
-map("n", "<leader>=", "<cmd>!chmod +x %<CR>", { silent = true })
+map("n", "<leader>=", "<cmd>!chmod +x %<CR>", { silent = true, desc = "Make bash script executable" })
 
 -- Quickfix maps
-map("n", "<leader>qo", ":copen<CR>") -- open quickfix list
-map("n", "<leader>qf", ":cfirst<CR>") -- jump to first quickfix list item
-map("n", "<leader>qn", ":cnext<CR>") -- jump to next quickfix list item
-map("n", "<leader>qp", ":cprev<CR>") -- jump to prev quickfix list item
-map("n", "<leader>ql", ":clast<CR>") -- jump to last quickfix list item
-map("n", "<leader>qc", ":cclose<CR>") -- close quickfix list
-
--- Switch Transparency
-map("n", "<C-A-z>", ":TransparentToggle<CR>")
-
--- -- Disable continuations
-map("n", "<leader>o", "o<Esc>^Da")
-map("n", "<leader>O", "O<Esc>^Da")
+map("n", "<leader>qo", ":copen<CR>", { desc = "Open quickfix list" })
+map("n", "<leader>qf", ":cfirst<CR>", { desc = "First quickfix item" })
+map("n", "<leader>qn", ":cnext<CR>", { desc = "Next quickfix item" })
+map("n", "<leader>qp", ":cprev<CR>", { desc = "Prev quickfix item" })
+map("n", "<leader>ql", ":clast<CR>", { desc = "Last quickfix item" })
+map("n", "<leader>qc", ":cclose<CR>", { desc = "Close quickfix list" })
 
 map("n", "<C-m>", "<C-i>")
 map("n", "<leader>lo", "<cmd>lopen<CR>", { desc = "Open location list" })
@@ -119,12 +169,6 @@ map("n", "<leader>lp", "<cmd>lprev<CR>", { desc = "Previous location list item" 
 -- Visual maps
 -- map("v", "<C-s>", ":sort<CR>") -- Sort highlighted text in visual mode with Control+S
 
--- Close buffer in normal mode (Ctrl+W deletes word in insert mode by default)
-map("n", "<C-w>", function()
-  require("mini.bufremove").delete(0, false)
-end, { desc = "Delete buffer" })
-
 -- map("n", "<leader>r", function()
 -- 	require("craftzdog.hsl").replaceHexWithHSL()
 -- end)
-

@@ -18,10 +18,13 @@ end
 
 -- Leader must be set before any plugin or keymap is registered.
 vim.g.mapleader = " "
-vim.g.maplocalleader = " "
+-- Local leader is separate from leader: plugin-local maps (grug-far,
+-- codediff, ...) use <localleader>, and on Space they collided with global maps.
+vim.g.maplocalleader = "\\"
 
 require("config.options")
 require("config.keymaps")
+require("config.tabs").setup() -- <leader><tab> tab pages
 require("config.autocmds")
 
 -- Install + load all plugins, then run their per-plugin setup modules.
