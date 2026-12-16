@@ -47,6 +47,12 @@ return {
     for _, m in ipairs(moves) do
       local lhs, fn, query, desc = m[1], m[2], m[3], m[4]
       vim.keymap.set({ "n", "x", "o" }, lhs, function()
+        -- ]c/[c are Vim's "next/prev change" in diff windows (:diffsplit,
+        -- :Gitsigns diffthis); keep that there, classes elsewhere. (codediff
+        -- sets its own buffer-local ]c.)
+        if lhs:sub(2) == "c" and vim.wo.diff then
+          return vim.cmd("normal! " .. vim.v.count1 .. lhs)
+        end
         fn(query, "textobjects")
       end, { desc = desc })
     end

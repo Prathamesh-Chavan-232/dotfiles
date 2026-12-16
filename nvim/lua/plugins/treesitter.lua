@@ -34,6 +34,11 @@ return {
       "bash", "css", "diff", "dockerfile", "gitignore", "go", "html",
       "javascript", "jsdoc", "json", "luadoc", "python", "rust",
       "scss", "toml", "tsx", "typescript", "yaml",
+      -- Injection-only languages: they only appear embedded inside other
+      -- files (regex literals, Lua patterns, format strings, SQL/GraphQL in
+      -- strings), so no FileType event ever fires for them and the
+      -- install-on-open fallback below would never fetch them.
+      "regex", "luap", "printf", "sql", "graphql",
     }
 
     -- Install runs asynchronously and skips parsers that are already present.
@@ -66,7 +71,7 @@ return {
         -- Equivalent of the old `auto_install = true`: fetch the parser the
         -- first time a filetype is opened, then turn highlighting on.
         -- get_lang() falls back to the filetype itself when no parser is
-        -- registered, so plugin scratch filetypes (notify, noice, ...) land
+        -- registered, so plugin scratch filetypes (snacks_notif, snacks_picker_list, ...) land
         -- here too; skip anything nvim-treesitter doesn't actually ship,
         -- otherwise install() warns "Skipping unknown language <ft>".
         local lang = vim.treesitter.language.get_lang(ev.match)
