@@ -239,7 +239,9 @@ config.keys = {
     mods = "CTRL|ALT",
     action = wezterm.action_callback(function(window, _)
       local overrides = window:get_config_overrides() or {}
-      if overrides.window_background_opacity == 1.0 then
+      -- No override yet on first press: fall back to the configured default
+      local current = overrides.window_background_opacity or config.window_background_opacity or 1.0
+      if current >= 1.0 then
         overrides.window_background_opacity = 0.85
       else
         overrides.window_background_opacity = 1.0
