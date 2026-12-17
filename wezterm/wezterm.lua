@@ -1,23 +1,51 @@
+-- WezTerm config — used by WezTerm on Windows (the only place it runs).
+-- Windows loads this file straight out of WSL: the Windows user env var
+-- WEZTERM_CONFIG_FILE points at
+--   \\wsl.localhost\Ubuntu\home\prath\coding\dotfiles\wezterm\wezterm.lua
+-- so there is no separate Windows copy to keep in sync. Keybindings use
+-- Win+Ctrl / Ctrl+Shift+Alt to stay clear of komorebi/whkd's Alt bindings.
+
 -- Pull in the wezterm API
 local wezterm = require("wezterm")
 local act = wezterm.action
 local is_mac = wezterm.target_triple:find("darwin") ~= nil
+local is_windows = wezterm.target_triple:find("windows") ~= nil
 -- local mux = wezterm.mux
--- This will hold the configuration.
+
 local config = wezterm.config_builder()
+-- local gpus = wezterm.gui.enumerate_gpus()
+-- config.webgpu_preferred_adapter = gpus[1]
+-- config.front_end = "WebGpu"
 
--- config.default_domain = 'WSL:Ubuntu'
-config.front_end = "WebGpu"
-config.webgpu_power_preference = "HighPerformance"
+-- Open straight into WSL (the domain only exists on Windows)
+if is_windows then
+  config.default_domain = "WSL:Ubuntu"
+end
 
+config.front_end = "OpenGL"
+config.max_fps = 144
 config.default_cursor_style = "BlinkingBlock"
 config.animation_fps = 1
 config.cursor_blink_rate = 500
 config.term = "xterm-256color" -- Set the terminal type
 config.enable_kitty_graphics = true -- image.nvim / molten plot output in nvim
 
-config.cell_width = 1
-config.window_background_opacity = 1
+config.font = wezterm.font("GohuFont uni14 Nerd Font")
+-- config.font = wezterm.font("Monocraft Nerd Font")
+-- config.font = wezterm.font("FiraCode Nerd Font Mono")
+-- config.font = wezterm.font("JetBrains Mono Regular")
+-- config.font = wezterm.font("Menlo Regular")
+-- config.font = wezterm.font("Hasklig")
+-- config.font = wezterm.font("Monoid Retina")
+-- config.font = wezterm.font("InputMonoNarrow")
+-- config.font = wezterm.font("mononoki Regular")
+-- config.font = wezterm.font("Iosevka")
+-- config.font = wezterm.font("M+ 1m")
+-- config.font = wezterm.font("Hack Regular")
+
+config.cell_width = 0.9
+
+config.window_background_opacity = 0.75
 config.prefer_egl = true
 config.font_size = 16.0
 
@@ -28,17 +56,13 @@ config.window_padding = {
   bottom = 0,
 }
 
-config.window_frame = {
-  font = wezterm.font({ family = "Iosevka Custom", weight = "Regular" }),
-  active_titlebar_bg = "#0c0b0f",
-}
-
-config.window_decorations = "INTEGRATED_BUTTONS|RESIZE"
-config.integrated_title_button_style = "Gnome"
+-- never prompt when closing a window
+config.window_close_confirmation = "NeverPrompt"
 
 -- tabs
 config.hide_tab_bar_if_only_one_tab = false
-config.use_fancy_tab_bar = true
+config.use_fancy_tab_bar = false
+config.tab_bar_at_bottom = true
 config.show_tab_index_in_tab_bar = true
 config.tab_max_width = 32
 
@@ -47,54 +71,8 @@ config.tab_max_width = 32
 -- 	brightness = 1.0,
 -- }
 
-config.font = wezterm.font("FiraCode Nerd Font Mono")
--- config.font = wezterm.font("FiraCode Nerd Font")
--- config.font = wezterm.font("Monocraft Nerd Font")
--- config.font = wezterm.font("Iosevka Custom")
--- config.font = wezterm.font("Menlo Regular")
--- config.font = wezterm.font("Hasklig")
--- config.font = wezterm.font("Monoid Retina")
--- config.font = wezterm.font("InputMonoNarrow")
--- config.font = wezterm.font("mononoki Regular")
--- config.font = wezterm.font("Iosevka")
--- config.font = wezterm.font("M+ 1m")
--- config.font = wezterm.font("Hack Regular")
-
-
--- For example, changing the color scheme:
-config.color_scheme = "Cloud (terminal.sexy)"
-config.colors = {
-  -- background = '#3b224c',
-  -- background = "#181616", -- vague.nvim bg
-  -- background = "#080808", -- almost black
-  background = "#0c0b0f", -- dark purple
-  -- background = "#020202", -- dark purple
-  -- background = "#17151c", -- brighter purple
-  -- background = "#16141a",
-  -- background = "#0e0e12", -- bright washed lavendar
-  -- background = 'rgba(59, 34, 76, 100%)',
-  cursor_border = "#bea3c7",
-  -- cursor_fg = "#281733",
-  cursor_bg = "#bea3c7",
-  -- selection_fg = '#281733',
-}
-
--- config.default_prog = { "powershell.exe", "-NoLogo" }
--- config.window_background_image = "C:/dev/misc/berk.png"
--- config.window_background_image_hsb = {
--- 	brightness = 0.1,
--- }
-
--- wezterm.on("gui-startup", function(cmd)
--- 	local args = {}
--- 	if cmd then
--- 		args = cmd.args
--- 	end
+-- This is where you actually apply your config choices
 --
--- 	local tab, pane, window = mux.spawn_window(cmd or {})
--- 	-- window:gui_window():maximize()
--- 	-- window:gui_window():set_position(0, 0)
--- end)
 
 -- Theme list — cycle through with Ctrl+Shift+Alt+E / Ctrl+Shift+Alt+R
 local themes = {
@@ -113,6 +91,7 @@ local themes = {
 
 -- Font list — cycle through with Ctrl+Shift+Alt+F / Ctrl+Shift+Alt+G
 local fonts = {
+  "GohuFont uni14 Nerd Font",
   "JetBrains Mono Regular",
   "FiraCode Nerd Font Mono",
   "Monocraft Nerd Font",
@@ -185,86 +164,155 @@ end)
 
 -- keymaps
 config.keys = {
+  -- Newline in Claude Code / other TUIs: send ESC+Enter (meta-Enter).
+  -- Also overrides WezTerm's default Alt+Enter = ToggleFullScreen.
+  { key = "Enter", mods = "SHIFT", action = act.SendString("\x1b\r") },
+  { key = "Enter", mods = "ALT", action = act.SendString("\x1b\r") },
   -- Theme cycling
   { key = "E", mods = "CTRL|SHIFT|ALT", action = wezterm.action.EmitEvent("cycle-theme-next") },
   { key = "R", mods = "CTRL|SHIFT|ALT", action = wezterm.action.EmitEvent("cycle-theme-prev") },
   -- Font cycling
   { key = "F", mods = "CTRL|SHIFT|ALT", action = wezterm.action.EmitEvent("cycle-font-next") },
   { key = "G", mods = "CTRL|SHIFT|ALT", action = wezterm.action.EmitEvent("cycle-font-prev") },
-  -- Pane
+  -- Pane: split
   {
-    key = "h",
+    key = [[\]],
     mods = "CTRL|SHIFT|ALT",
-    action = wezterm.action.SplitPane({
-      direction = "Right",
-      size = { Percent = 50 },
-    }),
+    action = act.SplitPane({ direction = "Right", size = { Percent = 50 } }),
   },
   {
-    key = "v",
+    key = "-",
     mods = "CTRL|SHIFT|ALT",
-    action = wezterm.action.SplitPane({
-      direction = "Down",
-      size = { Percent = 50 },
-    }),
+    action = act.SplitPane({ direction = "Down", size = { Percent = 50 } }),
   },
-  {
-    key = "U",
-    mods = "CTRL|SHIFT",
-    action = act.AdjustPaneSize({ "Left", 5 }),
-  },
-  {
-    key = "I",
-    mods = "CTRL|SHIFT",
-    action = act.AdjustPaneSize({ "Down", 5 }),
-  },
+  -- Pane: navigate (hjkl)
+  { key = "h", mods = "CTRL|SHIFT", action = act.ActivatePaneDirection("Left") },
+  { key = "j", mods = "CTRL|SHIFT", action = act.ActivatePaneDirection("Down") },
+  { key = "k", mods = "CTRL|SHIFT", action = act.ActivatePaneDirection("Up") },
+  { key = "l", mods = "CTRL|SHIFT", action = act.ActivatePaneDirection("Right") },
+  -- Pane: resize (arrows)
+  { key = "LeftArrow", mods = "CTRL|SHIFT", action = act.AdjustPaneSize({ "Left", 5 }) },
+  { key = "DownArrow", mods = "CTRL|SHIFT", action = act.AdjustPaneSize({ "Down", 5 }) },
+  { key = "UpArrow", mods = "CTRL|SHIFT", action = act.AdjustPaneSize({ "Up", 5 }) },
+  { key = "RightArrow", mods = "CTRL|SHIFT", action = act.AdjustPaneSize({ "Right", 5 }) },
+  -- Pane: misc
+  { key = "x", mods = "CTRL|SHIFT|ALT", action = act.CloseCurrentPane({ confirm = false }) },
+  { key = "z", mods = "CTRL|SHIFT|ALT", action = act.TogglePaneZoomState },
+  { key = "9", mods = "CTRL", action = act.PaneSelect },
+  { key = "L", mods = "CTRL", action = act.ShowDebugOverlay },
+  -- Opacity toggle (Win+Ctrl+O — avoids alt+o which reloads whkd)
   {
     key = "O",
-    mods = "CTRL|SHIFT",
-    action = act.AdjustPaneSize({ "Up", 5 }),
-  },
-  {
-    key = "P",
-    mods = "CTRL|SHIFT",
-    action = act.AdjustPaneSize({ "Right", 5 }),
-  },
-  -- reorder the active tab left / right (wraps)
-  { key = "[", mods = "CMD|SHIFT", action = act.MoveTabRelative(-1) },
-  { key = "]", mods = "CMD|SHIFT", action = act.MoveTabRelative(1) },
-  { key = "9", mods = "CTRL",      action = act.PaneSelect },
-  { key = "L", mods = "CTRL",      action = act.ShowDebugOverlay },
-  -- Opacity toggle
-  {
-    key = "O",
-    mods = "CTRL|ALT",
+    mods = "SUPER|CTRL",
     action = wezterm.action_callback(function(window, _)
       local overrides = window:get_config_overrides() or {}
       -- No override yet on first press: fall back to the configured default
       local current = overrides.window_background_opacity or config.window_background_opacity or 1.0
       if current >= 1.0 then
-        overrides.window_background_opacity = 0.85
+        overrides.window_background_opacity = 0.75
       else
         overrides.window_background_opacity = 1.0
       end
       window:set_config_overrides(overrides)
     end),
   },
-  -- Tab management
-  { key = "t", mods = "ALT|SHIFT", action = act.SpawnTab("CurrentPaneDomain") },
-  { key = "w", mods = "ALT|SHIFT", action = act.CloseCurrentTab({ confirm = true }) },
-  { key = "h", mods = "ALT|SHIFT", action = act.ActivateTabRelative(-1) },
-  { key = "l", mods = "ALT|SHIFT", action = act.ActivateTabRelative(1) },
-  -- Jump to tab by number
-  { key = "1", mods = "ALT",       action = act.ActivateTab(0) },
-  { key = "2", mods = "ALT",       action = act.ActivateTab(1) },
-  { key = "3", mods = "ALT",       action = act.ActivateTab(2) },
-  { key = "4", mods = "ALT",       action = act.ActivateTab(3) },
-  { key = "5", mods = "ALT",       action = act.ActivateTab(4) },
-  { key = "6", mods = "ALT",       action = act.ActivateTab(5) },
-  { key = "7", mods = "ALT",       action = act.ActivateTab(6) },
-  { key = "8", mods = "ALT",       action = act.ActivateTab(7) },
-  { key = "9", mods = "ALT",       action = act.ActivateTab(-1) },
+  -- Tab management (Win+Ctrl — avoids alt+shift+h/l/t/w used by komorebi)
+  {
+    key = "t",
+    mods = "SUPER|CTRL",
+    action = act.SpawnCommandInNewTab({ cwd = "/home/prath", domain = "CurrentPaneDomain" }),
+  },
+  { key = "w", mods = "SUPER|CTRL", action = act.CloseCurrentTab({ confirm = false }) },
+  { key = "h", mods = "SUPER|CTRL", action = act.ActivateTabRelative(-1) },
+  { key = "l", mods = "SUPER|CTRL", action = act.ActivateTabRelative(1) },
+  -- Reorder the active tab left / right (Win+Shift+[ / ])
+  { key = "[", mods = "SUPER|SHIFT", action = act.MoveTabRelative(-1) },
+  { key = "]", mods = "SUPER|SHIFT", action = act.MoveTabRelative(1) },
+  -- Jump to tab by number (Win+Ctrl+1-9 — avoids alt+1-8 used by komorebi workspaces)
+  { key = "1", mods = "SUPER|CTRL", action = act.ActivateTab(0) },
+  { key = "2", mods = "SUPER|CTRL", action = act.ActivateTab(1) },
+  { key = "3", mods = "SUPER|CTRL", action = act.ActivateTab(2) },
+  { key = "4", mods = "SUPER|CTRL", action = act.ActivateTab(3) },
+  { key = "5", mods = "SUPER|CTRL", action = act.ActivateTab(4) },
+  { key = "6", mods = "SUPER|CTRL", action = act.ActivateTab(5) },
+  { key = "7", mods = "SUPER|CTRL", action = act.ActivateTab(6) },
+  { key = "8", mods = "SUPER|CTRL", action = act.ActivateTab(7) },
+  { key = "9", mods = "SUPER|CTRL", action = act.ActivateTab(-1) },
 }
+
+-- For example, changing the color scheme:
+config.color_scheme = "Cloud (terminal.sexy)"
+config.colors = {
+  -- background = '#3b224c',
+  -- background = "#181616", -- vague.nvim bg
+  -- background = "#080808", -- almost black
+  background = "#0c0b0f", -- dark purple
+  -- background = "#020202", -- dark purple
+  -- background = "#17151c", -- brighter purple
+  -- background = "#16141a",
+  -- background = "#0e0e12", -- bright washed lavendar
+  -- background = 'rgba(59, 34, 76, 100%)',
+  cursor_border = "#bea3c7",
+  -- cursor_fg = "#281733",
+  cursor_bg = "#bea3c7",
+  -- selection_fg = '#281733',
+
+  tab_bar = {
+    background = "#0c0b0f",
+    -- background = "rgba(0, 0, 0, 0%)",
+    active_tab = {
+      bg_color = "#0c0b0f",
+      fg_color = "#bea3c7",
+      intensity = "Normal",
+      underline = "None",
+      italic = false,
+      strikethrough = false,
+    },
+    inactive_tab = {
+      bg_color = "#0c0b0f",
+      fg_color = "#f8f2f5",
+      intensity = "Normal",
+      underline = "None",
+      italic = false,
+      strikethrough = false,
+    },
+
+    new_tab = {
+      -- bg_color = "rgba(59, 34, 76, 50%)",
+      bg_color = "#0c0b0f",
+      fg_color = "white",
+    },
+  },
+}
+
+config.window_frame = {
+  font = wezterm.font({ family = "GohuFont uni14 Nerd Font", weight = "Regular" }),
+  active_titlebar_bg = "#0c0b0f",
+  -- active_titlebar_bg = "#181616",
+}
+
+-- config.window_decorations = "INTEGRATED_BUTTONS | RESIZE"
+-- config.window_decorations = "NONE | RESIZE"
+-- config.default_prog = { "powershell.exe", "-NoLogo" }
+config.initial_cols = 80
+
+-- config.window_background_image = "C:/dev/misc/berk.png"
+-- config.window_background_image_hsb = {
+-- 	brightness = 0.1,
+-- }
+
+-- wezterm.on("gui-startup", function(cmd)
+-- 	local args = {}
+-- 	if cmd then
+-- 		args = cmd.args
+-- 	end
+--
+-- 	local tab, pane, window = mux.spawn_window(cmd or {})
+-- 	-- window:gui_window():maximize()
+-- 	-- window:gui_window():set_position(0, 0)
+-- end)
+
+-- and finally, return the configuration to wezterm
 
 -- macOS: translate Cmd+<key> into the Ctrl byte nvim already maps, so
 -- "app-style" shortcuts use Cmd on Mac while the nvim config stays on Ctrl
@@ -281,5 +329,4 @@ if is_mac then
   end
 end
 
--- and finally, return the configuration to wezterm
 return config
