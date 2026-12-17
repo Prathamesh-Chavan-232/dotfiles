@@ -49,7 +49,7 @@ Each top-level directory is a stow package. `scripts/common/link-dotfiles.sh` us
 | `starship` | `~/.config` (holds `starship.toml`) |
 | `github-ssh` | SSH config for GitHub |
 
-WezTerm only runs on **Windows** (WSL host). Windows WezTerm reads `wezterm/wezterm.lua` straight from the repo through the Windows user env var `WEZTERM_CONFIG_FILE=\\wsl.localhost\Ubuntu\home\prath\coding\dotfiles\wezterm\wezterm.lua`; there is no Windows-side copy. Windows-only settings sit behind `is_windows`, and keybindings avoid Alt (komorebi/whkd use it).
+WezTerm only runs on **Windows** (WSL host). Windows WezTerm reads `wezterm/wezterm.lua` straight from the repo through the Windows user env var `WEZTERM_CONFIG_FILE=\\wsl.localhost\Ubuntu\home\prath\coding\dotfiles\wezterm\wezterm.lua`; there is no Windows-side copy. Windows-only settings sit behind `is_windows`.
 
 ### Neovim Config (`nvim/`)
 

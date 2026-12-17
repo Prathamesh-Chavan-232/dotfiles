@@ -2,8 +2,7 @@
 -- Windows loads this file straight out of WSL: the Windows user env var
 -- WEZTERM_CONFIG_FILE points at
 --   \\wsl.localhost\Ubuntu\home\prath\coding\dotfiles\wezterm\wezterm.lua
--- so there is no separate Windows copy to keep in sync. Keybindings use
--- Win+Ctrl / Ctrl+Shift+Alt to stay clear of komorebi/whkd's Alt bindings.
+-- so there is no separate Windows copy to keep in sync.
 
 -- Pull in the wezterm API
 local wezterm = require("wezterm")
@@ -200,7 +199,7 @@ config.keys = {
   { key = "z", mods = "CTRL|SHIFT|ALT", action = act.TogglePaneZoomState },
   { key = "9", mods = "CTRL", action = act.PaneSelect },
   { key = "L", mods = "CTRL", action = act.ShowDebugOverlay },
-  -- Opacity toggle (Win+Ctrl+O — avoids alt+o which reloads whkd)
+  -- Opacity toggle (Win+Ctrl+O)
   {
     key = "O",
     mods = "SUPER|CTRL",
@@ -216,7 +215,7 @@ config.keys = {
       window:set_config_overrides(overrides)
     end),
   },
-  -- Tab management (Win+Ctrl — avoids alt+shift+h/l/t/w used by komorebi)
+  -- Tab management (Win+Ctrl)
   {
     key = "t",
     mods = "SUPER|CTRL",
@@ -228,7 +227,7 @@ config.keys = {
   -- Reorder the active tab left / right (Win+Shift+[ / ])
   { key = "[", mods = "SUPER|SHIFT", action = act.MoveTabRelative(-1) },
   { key = "]", mods = "SUPER|SHIFT", action = act.MoveTabRelative(1) },
-  -- Jump to tab by number (Win+Ctrl+1-9 — avoids alt+1-8 used by komorebi workspaces)
+  -- Jump to tab by number (Win+Ctrl+1-9)
   { key = "1", mods = "SUPER|CTRL", action = act.ActivateTab(0) },
   { key = "2", mods = "SUPER|CTRL", action = act.ActivateTab(1) },
   { key = "3", mods = "SUPER|CTRL", action = act.ActivateTab(2) },
