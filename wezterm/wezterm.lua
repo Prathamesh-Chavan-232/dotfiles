@@ -162,6 +162,19 @@ wezterm.on("cycle-font-prev", function(window, pane)
 end)
 
 -- keymaps
+-- Step the background opacity by `delta`, clamped to [0.1, 1.0]
+local function adjust_opacity(delta)
+  return wezterm.action_callback(function(window, _)
+    local overrides = window:get_config_overrides() or {}
+    -- No override yet on first press: start from the configured default
+    local current = overrides.window_background_opacity or config.window_background_opacity or 1.0
+    -- Round to one decimal so repeated steps don't drift (0.75 -> 0.8 -> 0.9 ...)
+    local next_value = math.floor((current + delta) * 10 + 0.5) / 10
+    overrides.window_background_opacity = math.max(0.1, math.min(1.0, next_value))
+    window:set_config_overrides(overrides)
+  end)
+end
+
 config.keys = {
   -- Newline in Claude Code / other TUIs: send ESC+Enter (meta-Enter).
   -- Also overrides WezTerm's default Alt+Enter = ToggleFullScreen.
@@ -199,22 +212,10 @@ config.keys = {
   { key = "z", mods = "CTRL|SHIFT|ALT", action = act.TogglePaneZoomState },
   { key = "9", mods = "CTRL", action = act.PaneSelect },
   { key = "L", mods = "CTRL", action = act.ShowDebugOverlay },
-  -- Opacity toggle (Ctrl+Shift+Alt+O; Win+Ctrl+O is Windows' On-Screen Keyboard)
-  {
-    key = "O",
-    mods = "CTRL|SHIFT|ALT",
-    action = wezterm.action_callback(function(window, _)
-      local overrides = window:get_config_overrides() or {}
-      -- No override yet on first press: fall back to the configured default
-      local current = overrides.window_background_opacity or config.window_background_opacity or 1.0
-      if current >= 1.0 then
-        overrides.window_background_opacity = 0.75
-      else
-        overrides.window_background_opacity = 1.0
-      end
-      window:set_config_overrides(overrides)
-    end),
-  },
+  -- Opacity: Ctrl+Shift+Alt+O = +10%, Ctrl+Shift+Alt+I = -10%
+  -- (Win+Ctrl+O is Windows' On-Screen Keyboard)
+  { key = "O", mods = "CTRL|SHIFT|ALT", action = adjust_opacity(0.1) },
+  { key = "I", mods = "CTRL|SHIFT|ALT", action = adjust_opacity(-0.1) },
   -- Tab management (Win+Ctrl)
   {
     key = "t",
