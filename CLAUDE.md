@@ -51,6 +51,8 @@ Each top-level directory is a stow package. `scripts/common/link-dotfiles.sh` us
 
 WezTerm only runs on **Windows** (WSL host). Windows WezTerm reads `wezterm/wezterm.lua` straight from the repo through the Windows user env var `WEZTERM_CONFIG_FILE=\\wsl.localhost\Ubuntu\home\prath\coding\dotfiles\wezterm\wezterm.lua`; there is no Windows-side copy. Windows-only settings sit behind `is_windows`.
 
+`windows/autohotkey/window-keys.ahk` (AutoHotkey v2, run on Windows from the same `\\wsl.localhost` path) adds Win+M = minimize active window and Win+Alt+S = swap with the next window. No tiling WM (komorebi/GlazeWM) is used on Windows.
+
 ### Neovim Config (`nvim/`)
 
 Hand-rolled config on **`vim.pack`** (Neovim's built-in package manager) — requires **Neovim 0.12+**; `init.lua` bails with an error on older versions. No LazyVim, no lazy.nvim.
