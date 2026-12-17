@@ -199,10 +199,10 @@ config.keys = {
   { key = "z", mods = "CTRL|SHIFT|ALT", action = act.TogglePaneZoomState },
   { key = "9", mods = "CTRL", action = act.PaneSelect },
   { key = "L", mods = "CTRL", action = act.ShowDebugOverlay },
-  -- Opacity toggle (Win+Ctrl+O)
+  -- Opacity toggle (Ctrl+Shift+Alt+O; Win+Ctrl+O is Windows' On-Screen Keyboard)
   {
     key = "O",
-    mods = "SUPER|CTRL",
+    mods = "CTRL|SHIFT|ALT",
     action = wezterm.action_callback(function(window, _)
       local overrides = window:get_config_overrides() or {}
       -- No override yet on first press: fall back to the configured default
