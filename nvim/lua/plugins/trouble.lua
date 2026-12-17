@@ -1,7 +1,6 @@
 -- trouble.nvim: pretty list for diagnostics, references, quickfix, symbols.
 return {
   "folke/trouble.nvim",
-  dependencies = { "nvim-tree/nvim-web-devicons" },
   config = function()
     require("trouble").setup()
     local map = vim.keymap.set

@@ -1,7 +1,7 @@
 -- Code runner: compile/run the current file with stdin from <root>/input.txt,
 -- stdout -> <root>/output.txt, stderr (and compile errors) -> <root>/error.txt.
 -- <root> is the nearest .git ancestor of the file (fallback: cwd).
--- Also: a toggleable IO panel and a directory-navigating fzf-lua picker.
+-- Also: a toggleable IO panel and a directory-navigating snacks.picker.
 local M = {}
 
 local TIMEOUT_MS = 10000
@@ -299,23 +299,25 @@ local function list_dir(dir, at_root)
   return entries
 end
 
-local preview_cmd = "if [ -d {} ]; then ls -1 --color=always --group-directories-first {}; "
-  .. "else bat --color=always --style=numbers {}; fi"
-
-local function fd_cmd()
-  local parts = { "fd", "--type", "f", "--color", "never" }
-  for ext in pairs(langs) do
-    table.insert(parts, "-e")
-    table.insert(parts, ext)
-  end
-  return table.concat(parts, " ")
+local function open_file(path, run)
+  -- Scheduled so the picker window is fully gone and `:edit` lands in the
+  -- window the picker was opened from.
+  vim.schedule(function()
+    vim.cmd("edit " .. vim.fn.fnameescape(path))
+    if run then
+      M.run(path)
+    end
+  end)
 end
 
-local function open_file(path, run)
-  vim.cmd("edit " .. vim.fn.fnameescape(path))
-  if run then
-    M.run(path)
+-- Same key in the prompt (insert + normal) and in the list window.
+local function keys(map)
+  local input, list = {}, {}
+  for lhs, action in pairs(map) do
+    input[lhs] = { action, mode = { "i", "n" } }
+    list[lhs] = action
   end
+  return { input = { keys = input }, list = { keys = list } }
 end
 
 local function relative(root, dir)
@@ -327,91 +329,113 @@ end
 
 local pick_dir, pick_flat
 
+-- Directory-navigating picker. Items are tables: `file` is an absolute path
+-- (snacks' "file" previewer shows a listing for directories, the source for
+-- files), `dir` marks folders, `text` is what gets fuzzy-matched.
 pick_dir = function(dir, root)
-  local fzf = require("fzf-lua")
   state.pick_dir = dir
   local at_root = dir == root
 
-  local function go(target)
+  local items = {}
+  for _, entry in ipairs(list_dir(dir, at_root)) do
+    local is_dir = entry:sub(-1) == "/"
+    local path = entry == "../" and vim.fn.fnamemodify(dir, ":h") or (dir .. "/" .. entry:gsub("/$", ""))
+    items[#items + 1] = { text = entry, file = path, dir = is_dir }
+  end
+
+  -- Re-open the picker on another directory (after this one has closed).
+  local function go(picker, target)
+    picker:close()
     vim.schedule(function()
       pick_dir(vim.fs.normalize(target), root)
     end)
   end
-  local function up()
-    if at_root then
-      return go(dir)
-    end
-    go(vim.fn.fnamemodify(dir, ":h"))
+  local function up(picker)
+    go(picker, at_root and dir or vim.fn.fnamemodify(dir, ":h"))
   end
-  local function enter(selected)
-    local entry = selected and selected[1]
-    if not entry then
-      return go(dir)
+  local function enter(picker, item)
+    if not item then
+      return
     end
-    if entry == "../" then
-      return up()
+    if item.dir then
+      return go(picker, item.file)
     end
-    if entry:sub(-1) == "/" then
-      return go(dir .. "/" .. entry:sub(1, -2))
-    end
-    open_file(dir .. "/" .. entry, true)
+    picker:close()
+    open_file(item.file, true)
   end
 
-  fzf.fzf_exec(list_dir(dir, at_root), {
-    prompt = relative(root, dir) .. "❯ ",
-    cwd = dir,
-    preview = preview_cmd,
-    winopts = { title = " Run file · enter: open/run  ctrl-h/←: up  ctrl-g: flat  ctrl-o: open only  ctrl-r: root " },
-    fzf_opts = { ["--tiebreak"] = "index" },
+  Snacks.picker.pick({
+    title = "Run " .. relative(root, dir) .. "  ⏎ run · ^h up · ^l in · ^g flat · ^o open · ^e root",
+    items = items,
+    format = function(item)
+      local icon, hl = Snacks.util.icon(item.text, item.dir and "directory" or "file")
+      return { { icon .. " ", hl }, { item.text, item.dir and "Directory" or nil } }
+    end,
+    preview = "file",
+    confirm = enter,
     actions = {
-      ["enter"] = enter,
-      ["ctrl-l"] = enter,
-      ["right"] = enter,
-      ["ctrl-h"] = up,
-      ["left"] = up,
-      ["alt-bs"] = up,
-      ["ctrl-r"] = function()
-        go(root)
+      runner_up = up,
+      runner_enter = function(picker)
+        enter(picker, picker:current())
       end,
-      ["ctrl-g"] = function()
+      runner_root = function(picker)
+        go(picker, root)
+      end,
+      runner_flat = function(picker)
+        picker:close()
         vim.schedule(function()
           pick_flat(dir, root)
         end)
       end,
-      ["ctrl-o"] = function(selected)
-        local entry = selected and selected[1]
-        if entry and entry:sub(-1) ~= "/" then
-          open_file(dir .. "/" .. entry, false)
+      runner_open = function(picker)
+        local item = picker:current()
+        if item and not item.dir then
+          picker:close()
+          open_file(item.file, false)
         end
       end,
     },
+    win = keys({
+      ["<c-h>"] = "runner_up",
+      ["<c-l>"] = "runner_enter",
+      ["<c-e>"] = "runner_root",
+      ["<c-g>"] = "runner_flat",
+      ["<c-o>"] = "runner_open",
+    }),
   })
 end
 
+-- Flat mode: every runnable file under `dir` (snacks' files source, filtered
+-- to the runner's extensions via `ft`, which snacks turns into an
+-- extension filter for whichever finder it uses: fd, rg or find).
 pick_flat = function(dir, root)
-  local fzf = require("fzf-lua")
   local function pick(run)
-    return function(selected)
-      local entry = selected and selected[1]
-      if entry then
-        open_file(dir .. "/" .. entry, run)
+    return function(picker, item)
+      item = item or picker:current()
+      if item then
+        picker:close()
+        open_file(Snacks.picker.util.path(item), run)
       end
     end
   end
-  fzf.fzf_exec(fd_cmd(), {
-    prompt = relative(root, dir) .. "** ❯ ",
+  Snacks.picker.files({
+    title = "Run " .. relative(root, dir) .. "**  ⏎ run · ^g dirs · ^o open",
     cwd = dir,
-    preview = preview_cmd,
-    winopts = { title = " Run file (flat) · enter: open/run  ctrl-g: back to dirs  ctrl-o: open only " },
+    ft = vim.tbl_keys(langs),
+    confirm = pick(true),
     actions = {
-      ["enter"] = pick(true),
-      ["ctrl-o"] = pick(false),
-      ["ctrl-g"] = function()
+      runner_open = pick(false),
+      runner_dirs = function(picker)
+        picker:close()
         vim.schedule(function()
           pick_dir(dir, root)
         end)
       end,
     },
+    win = keys({
+      ["<c-g>"] = "runner_dirs",
+      ["<c-o>"] = "runner_open",
+    }),
   })
 end
 

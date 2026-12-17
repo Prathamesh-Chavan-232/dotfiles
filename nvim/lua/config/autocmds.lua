@@ -11,6 +11,29 @@ vim.api.nvim_create_autocmd("TextYankPost", {
   end,
 })
 
+-- Show the cursorline only in the focused window, so it's obvious which
+-- split you're in. Only windows WE turned off get it back (vim.w flag), so
+-- floats (hover, picker input) and panels that never had it stay untouched.
+local cursorline = augroup("active_cursorline")
+vim.api.nvim_create_autocmd("WinLeave", {
+  group = cursorline,
+  callback = function()
+    if vim.wo.cursorline and vim.api.nvim_win_get_config(0).relative == "" then
+      vim.w.auto_cursorline = true
+      vim.wo.cursorline = false
+    end
+  end,
+})
+vim.api.nvim_create_autocmd("WinEnter", {
+  group = cursorline,
+  callback = function()
+    if vim.w.auto_cursorline then
+      vim.w.auto_cursorline = nil
+      vim.wo.cursorline = true
+    end
+  end,
+})
+
 -- Return to the last cursor position when reopening a file.
 vim.api.nvim_create_autocmd("BufReadPost", {
   group = augroup("last_loc"),
@@ -45,7 +68,7 @@ vim.api.nvim_create_autocmd("BufWritePre", {
 -- Close some utility buffers with `q`.
 vim.api.nvim_create_autocmd("FileType", {
   group = augroup("close_with_q"),
-  pattern = { "help", "qf", "man", "checkhealth", "lspinfo", "notify" },
+  pattern = { "help", "qf", "man", "checkhealth" },
   callback = function(event)
     vim.bo[event.buf].buflisted = false
     vim.keymap.set("n", "q", "<cmd>close<cr>", { buffer = event.buf, silent = true })

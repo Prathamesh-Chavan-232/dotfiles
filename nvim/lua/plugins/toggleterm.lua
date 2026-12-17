@@ -14,8 +14,8 @@ return {
     vim.keymap.set({ "n", "t" }, [[<c-\>]], toggle_float, { desc = "Terminal (toggle)" })
     vim.keymap.set("n", "<leader>tf", toggle_float, { desc = "Terminal (float)" })
     vim.keymap.set("n", "<leader>th", "<cmd>2ToggleTerm direction=horizontal<cr>", { desc = "Terminal (horizontal)" })
-    -- Pick / jump back to any open terminal.
-    vim.keymap.set("n", "<leader>ts", "<cmd>TermSelect<cr>", { desc = "Select terminal" })
+    -- Pick / jump back to any open terminal. (<leader>ts is neotest's summary.)
+    vim.keymap.set("n", "<leader>tl", "<cmd>TermSelect<cr>", { desc = "Select terminal" })
     -- Escape terminal mode with <Esc><Esc>.
     vim.keymap.set("t", "<Esc><Esc>", [[<C-\><C-n>]], { desc = "Exit terminal mode" })
   end,

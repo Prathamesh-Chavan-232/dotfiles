@@ -12,7 +12,10 @@ return {
     src = "craftzdog/solarized-osaka.nvim",
     variants = { { "Solarized Osaka", "solarized-osaka" } },
     setup = function(transparent)
-      require("solarized-osaka").setup({ transparent = transparent })
+      require("solarized-osaka").setup({
+        style = "vivid", -- higher-contrast variant (same as craftzdog)
+        transparent = transparent,
+      })
     end,
   },
   {
