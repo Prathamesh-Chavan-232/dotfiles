@@ -26,6 +26,15 @@ return {
         -- Copilot isn't a menu source: it shows inline ghost text instead
         -- (plugins/copilot.lua), which fits multi-line suggestions.
         default = { "lsp", "path", "snippets", "buffer" },
+        -- Table/column names from the DBUI connection (plugins/dadbod.lua).
+        per_filetype = {
+          sql = { "dadbod", "snippets", "buffer" },
+          mysql = { "dadbod", "snippets", "buffer" },
+          plsql = { "dadbod", "snippets", "buffer" },
+        },
+        providers = {
+          dadbod = { name = "Dadbod", module = "vim_dadbod_completion.blink" },
+        },
       },
       fuzzy = { implementation = "prefer_rust_with_warning" },
     })

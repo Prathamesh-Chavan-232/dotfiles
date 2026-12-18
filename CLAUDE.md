@@ -66,6 +66,7 @@ Hand-rolled config on **`vim.pack`** (Neovim's built-in package manager) — req
 - Messages/cmdline use Neovim 0.12's experimental **ui2** (enabled, pcall'd, in `options.lua`; `cmdheight=0` only when it starts). Notifications are snacks.notifier.
 - Neogit's `setup()` is deferred to first use (~650 ms of startup): `plugins/neogit.lua` wraps `open`/`action` and redefines `:NeogitCommit`.
 - Treesitter runs on the `main` branch (master is broken on 0.12); highlighting/indent are enabled in its own `FileType` autocmd, see `plugins/treesitter.lua`.
+- Databases: `dadbod.lua` = vim-dadbod + dadbod-ui (`<leader>D*`) + dadbod-completion (a blink `per_filetype` source for sql in `blink.lua`). dadbod shells out to the CLI clients (`PSQL`, `SQLITE`, `MARIADB_CLIENT` in `manifest.sh`); saved connections live in `stdpath("data")/db_ui`, never in the repo.
 - Notebooks: `jupytext.lua` opens `.ipynb` as markdown (needs the `jupytext` CLI, `pipx install jupytext`); `molten.lua` runs cells against a Jupyter kernel with image output via `image.nvim` (kitty graphics protocol). Molten is a Python remote plugin — `vim.g.python3_host_prog` points at `~/.local/share/nvim/molten-venv` (set in `options.lua`), which must exist (with `pynvim jupyter_client nbformat`) before `:UpdateRemotePlugins`. Both are MANUAL entries in `manifest.sh` (`JUPYTEXT`, `MOLTEN_VENV`); `<leader>jc` finds the cell via `cell_range()` in `molten.lua`.
 
 ### Install Scripts (`scripts/`)

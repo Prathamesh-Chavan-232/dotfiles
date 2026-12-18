@@ -63,7 +63,7 @@ The refactor to `vim.pack` follows Takuya Matsuyama's [Effective Neovim setup fo
 - **Agent helpers:** copy `path#L12-L20` or a fenced code block tagged with its file, or send the selection straight to Claude Code.
 - **Inline Copilot** ghost text, hidden while the completion menu is open.
 - **Per-project overrides** through `exrc` (`.nvim.lua`). Neovim asks before it runs a new or changed one (`:trust`).
-- **Extras:** a competitive-programming-style code runner, Jupyter notebooks with inline images, a test runner, a debugger, and a persisted theme switcher.
+- **Extras:** a competitive-programming-style code runner, Jupyter notebooks with inline images, a database client, a test runner, a debugger, and a persisted theme switcher.
 
 ### Requirements
 
@@ -72,6 +72,7 @@ The refactor to `vim.pack` follows Takuya Matsuyama's [Effective Neovim setup fo
 - `ripgrep` and `fd` for the picker, `lazygit` for the git UI, Node.js and npm for the JS/TS servers.
 - A Nerd Font and a terminal with the kitty graphics protocol (kitty or WezTerm), for notebook images.
 - Optional: `pipx install jupytext`, plus the `molten-venv` for notebooks (see [Notebooks](#notebooks)).
+- Optional: `psql`, `sqlite3` or the `mariadb` client for the database UI (see [Databases](#databases)).
 
 Plugins install on first launch, after `vim.pack` asks you to confirm. The lockfile is `~/.config/nvim/nvim-pack-lock.json`, which isn't in this repo. Update with `:lua vim.pack.update()` or `u` on the dashboard.
 
@@ -244,6 +245,30 @@ python3 -m venv ~/.local/share/nvim/molten-venv
 ~/.local/share/nvim/molten-venv/bin/pip install pynvim jupyter_client nbformat
 nvim +UpdateRemotePlugins +qa
 ```
+
+### Databases
+
+<!-- Screenshot: dadbod-ui sidebar with a query result -->
+![Database UI](docs/screenshots/nvim/dadbod.png)
+
+[vim-dadbod](https://github.com/tpope/vim-dadbod) runs queries through the database's own CLI, [vim-dadbod-ui](https://github.com/kristijanhusak/vim-dadbod-ui) adds a sidebar of connections, tables and saved queries, and [vim-dadbod-completion](https://github.com/kristijanhusak/vim-dadbod-completion) feeds table and column names to blink in SQL buffers.
+
+| Key | Action |
+|---|---|
+| `<leader>Du` | Toggle the DB UI sidebar |
+| `<leader>Da` | Add a connection |
+| `<leader>Df` | Find the current query buffer in the sidebar |
+| `<leader>Dr` / `<leader>Dl` | Rename the query buffer / show the last query's info |
+| `<leader>S` / `<leader>W` | In a query buffer: run the buffer or selection / save the query |
+
+Connections come from `:DBUIAddConnection` (saved under `~/.local/share/nvim/db_ui`, never in this repo), `$DBUI_URL`, or `$DATABASE_URL`, which shows up named after the directory Neovim started in:
+
+```bash
+DATABASE_URL=postgres://me@localhost:5432/app nvim   # password from ~/.pgpass
+DATABASE_URL=sqlite:./dev.db nvim
+```
+
+Install the client for each database you use: `psql`, `sqlite3` and `mariadb` are the `PSQL`, `SQLITE` and `MARIADB_CLIENT` entries in `./scripts/install.sh --system-packages`.
 
 ### Testing, debugging and more
 

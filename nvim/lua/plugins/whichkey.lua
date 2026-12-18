@@ -10,6 +10,7 @@ return {
       { "<leader>b", group = "buffer" },
       { "<leader>c", group = "code" },
       { "<leader>d", group = "debug" },
+      { "<leader>D", group = "database" },
       { "<leader>f", group = "find" },
       { "<leader>g", group = "git" },
       { "<leader>h", group = "hunks / harpoon" },

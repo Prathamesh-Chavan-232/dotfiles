@@ -104,6 +104,13 @@ declare -A M_JUPYTEXT=(    [apt]=pipx [dnf]=pipx [pacman]=pipx )
 declare -A M_MOLTEN_VENV=( [apt]=venv [dnf]=venv [pacman]=venv )
 
 # ---------------------------------------------------------------------------
+# Database CLI clients — vim-dadbod shells out to these (nvim/lua/plugins/dadbod.lua).
+# ---------------------------------------------------------------------------
+declare -A PKG_PSQL=(           [apt]=postgresql-client [dnf]=postgresql [pacman]=postgresql      )
+declare -A PKG_SQLITE=(         [apt]=sqlite3           [dnf]=sqlite     [pacman]=sqlite          )
+declare -A PKG_MARIADB_CLIENT=( [apt]=mariadb-client    [dnf]=mariadb    [pacman]=mariadb-clients )
+
+# ---------------------------------------------------------------------------
 # Language runtime / version managers — ALWAYS manual (method drifts). Not in
 # any SELECTABLE/group; listed so --dry-run can show them and dev-env can echo
 # the upstream command under --force-runtimes (never piped straight to a shell).
@@ -151,6 +158,9 @@ SELECTABLE=(
   "PIPX|pipx (isolated Python CLI apps)|off"
   "JUPYTEXT|jupytext CLI (nvim .ipynb as markdown; needs pipx)|off"
   "MOLTEN_VENV|molten-venv (nvim Jupyter kernel host)|off"
+  "PSQL|psql (PostgreSQL client, for nvim dadbod)|off"
+  "SQLITE|sqlite3 (SQLite CLI, for nvim dadbod)|off"
+  "MARIADB_CLIENT|mariadb/mysql client (for nvim dadbod)|off"
 )
 
 # Language/repo dev packages installed by --dev-tools.
